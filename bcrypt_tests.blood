@@ -8,7 +8,7 @@ test "verifies a hash made by Go" {
 
 test "verifies its own hash" {
     let salt: Vec<u8> = Vec.filled<u8>(16, 7)
-    let made = hash("password", salt, 4)
+    let made = hash("password", salt, 4)?
     assert made.len() == 60
     assert verify(made, "password")
     assert !verify(made, "Password")
@@ -18,4 +18,33 @@ test "refuses malformed hashes" {
     assert !verify("", "x")
     assert !verify("$$2a$$99$$XajjQvNhvvRt5GSeFk1xFeyqRrsxkhBkUiQeg0dt.wU1qD4aFDcga", "x")
     assert !verify("$$2a$$10$$XajjQvNhvvRt5GSeFk1xF yqRrsxkhBkUiQeg0dt.wU1qD4aFDcga", "x")
+}
+
+test "verifies a $$2y$$ hash of a non-ASCII password" {
+    // Made by Apache's htpasswd.
+    assert verify("$$2y$$05$$RdIkOqQu1nQNtnze93VbMuGGF1RxYtQG5mZ1Hbl4dmpi/tz/GT/q6", "pässword")
+}
+
+test "refuses a cost outside 4 to 31" {
+    let salt: Vec<u8> = Vec.filled<u8>(16, 7)
+    for cost in [0u64, 3, 32, 64, std.u64.MAX] {
+        assert (try hash("password", salt, cost)) == .Err(.BadCost { cost })
+    }
+}
+
+test "refuses a salt that isn't 16 bytes" {
+    for len in [0u64, 8, 15, 17] {
+        let salt: Vec<u8> = Vec.filled<u8>(len, 7)
+        assert (try hash("password", salt, 4)) == .Err(.BadSalt { len })
+    }
+}
+
+test "refuses a password over 72 bytes" {
+    let salt: Vec<u8> = Vec.filled<u8>(16, 7)
+    let longest = std.text.join(Vec.filled<str>(72, "a"), "")
+    assert verify(hash(longest, salt, 4)?, longest)
+    assert (try hash("${longest}a", salt, 4)) == .Err(.PasswordTooLong { len: 73 })
+    // The limit counts bytes: 37 two-byte letters are too long.
+    let wide = std.text.join(Vec.filled<str>(37, "ä"), "")
+    assert (try hash(wide, salt, 4)) == .Err(.PasswordTooLong { len: 74 })
 }

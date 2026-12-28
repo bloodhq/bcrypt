@@ -5,8 +5,25 @@ const ALPHABET: [u8; 64] = b"./ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvw
 /// "OrpheanBeholderScryDoubt", the text bcrypt encrypts.
 const MAGIC: [u8; 24] = b"OrpheanBeholderScryDoubt"
 
-/// The longest password bcrypt reads.
+/// The longest password bcrypt reads, in bytes.
 pub const MAX_PASSWORD: u64 = 72
+
+/// The lowest and highest costs bcrypt allows.
+pub const MIN_COST: u64 = 4
+pub const MAX_COST: u64 = 31
+
+const SALT_LEN: u64 = 16
+
+/// Why `hash` refused its input.
+@derive(Copy, Eq, Show)
+pub enum Error {
+    /// The cost is below `MIN_COST` or above `MAX_COST`.
+    BadCost { cost: u64 }
+    /// The salt isn't 16 bytes.
+    BadSalt { len: u64 }
+    /// The password is longer than `MAX_PASSWORD` bytes.
+    PasswordTooLong { len: u64 }
+}
 
 @inline
 @overflow(wrap)
@@ -107,11 +124,11 @@ priv fn encode(bytes: [u8]) -> str {
         bits += 8
         while bits >= 6 {
             bits -= 6
-            out.push_byte(ALPHABET[((acc >> bits) & 63).to_u64()])
+            out.push_byte(ALPHABET[((acc >> bits) & 63).to_u64()] & 127)
         }
         acc = acc & 63
     }
-    if bits > 0 { out.push_byte(ALPHABET[((acc << (6 - bits)) & 63).to_u64()]) }
+    if bits > 0 { out.push_byte(ALPHABET[((acc << (6 - bits)) & 63).to_u64()] & 127) }
     out
 }
 
@@ -140,15 +157,18 @@ pub fn verify(hash: str, password: str) -> bool {
     for i in 0u64..60 { if hash.byte(i) > 127 { return false } }
     if hash.byte(6) != '$' { return false }
     let cost = std.num.parse_u64(hash[4..6]) ?? 0
-    if cost < 4 || cost > 31 { return false }
+    if cost < MIN_COST || cost > MAX_COST { return false }
     let .Some(salt) = decode(hash[7..29]) else { return false }
-    if salt.len() != 16 { return false }
+    if salt.len() != SALT_LEN { return false }
     let made = encode(raw_hash(std.bytes.of_str(password), salt, cost))
     std.crypto.ct_eq(std.bytes.of_str(made), std.bytes.of_str(hash[29..60]))
 }
 
-/// A new `$2a$` hash. `salt` is 16 random bytes and `cost` is between 4 and 31.
-pub fn hash(password: str, salt: [u8], cost: u64) -> str {
+/// A new `$2a$` hash. `salt` is 16 random bytes and `cost` is between `MIN_COST` and `MAX_COST`.
+pub fn hash(password: str, salt: [u8], cost: u64) -> str fails { Error } {
+    if cost < MIN_COST || cost > MAX_COST { fail .BadCost { cost } }
+    if salt.len() != SALT_LEN { fail .BadSalt { len: salt.len() } }
+    if password.len() > MAX_PASSWORD { fail .PasswordTooLong { len: password.len() } }
     let tens = cost / 10
     let ones = cost % 10
     let salt_text = encode(salt)

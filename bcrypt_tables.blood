@@ -1,7 +1,7 @@
 namespace bcrypt
 
 // Blowfish's starting tables, the hexadecimal digits of pi. Copied from golang.org/x/crypto/blowfish
-// (const.go). Copyright 2010 The Go Authors, BSD licence: vendor/LICENSE-go-crypto.
+// (const.go). Copyright 2010 The Go Authors, BSD licence: see LICENSE.
 
 const START_P: [u32; 18] = [
     0x243f6a88, 0x85a308d3, 0x13198a2e, 0x03707344, 0xa4093822, 0x299f31d0, 0x082efa98, 0xec4e6c89,
