@@ -7,7 +7,7 @@ bcrypt password hashes for Blood. It reads and writes the same hashes as Go's `g
 ### Command line
 
 ```bash
-blood pkg add github:benallfree/blood-bcrypt@v0.1.0 --name bcrypt
+blood pkg add github:bloodhq/bcrypt@v0.1.0
 ```
 
 This adds the package to `package.blood` and records the exact commit in `package.lock`.
@@ -21,7 +21,7 @@ deps: [
     Dep {
         name: "bcrypt"
         source: .Git {
-            url: "https://github.com/benallfree/blood-bcrypt.git"
+            url: "https://github.com/bloodhq/bcrypt.git"
             tag: "v0.1.0"
         }
     }
