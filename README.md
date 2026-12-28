@@ -1,4 +1,4 @@
-# blood-bcrypt
+# bcrypt
 
 bcrypt password hashes for Blood. It reads and writes the same hashes as Go's `golang.org/x/crypto/bcrypt`, needs no capabilities and has no dependencies.
 
