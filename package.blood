@@ -1,0 +1,7 @@
+/// bcrypt password hashes, as golang.org/x/crypto/bcrypt makes and checks them.
+Package {
+    name: "bcrypt"
+    version: "0.1.0"
+    toolchain: "0.0.25"
+    caps: []
+}

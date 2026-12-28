@@ -1,0 +1,21 @@
+namespace bcrypt
+
+test "verifies a hash made by Go" {
+    // From golang.org/x/crypto/bcrypt's tests.
+    assert verify("$$2a$$10$$XajjQvNhvvRt5GSeFk1xFeyqRrsxkhBkUiQeg0dt.wU1qD4aFDcga", "allmine")
+    assert !verify("$$2a$$10$$XajjQvNhvvRt5GSeFk1xFeyqRrsxkhBkUiQeg0dt.wU1qD4aFDcga", "allmines")
+}
+
+test "verifies its own hash" {
+    let salt: Vec<u8> = Vec.filled<u8>(16, 7)
+    let made = hash("password", salt, 4)
+    assert made.len() == 60
+    assert verify(made, "password")
+    assert !verify(made, "Password")
+}
+
+test "refuses malformed hashes" {
+    assert !verify("", "x")
+    assert !verify("$$2a$$99$$XajjQvNhvvRt5GSeFk1xFeyqRrsxkhBkUiQeg0dt.wU1qD4aFDcga", "x")
+    assert !verify("$$2a$$10$$XajjQvNhvvRt5GSeFk1xF yqRrsxkhBkUiQeg0dt.wU1qD4aFDcga", "x")
+}
