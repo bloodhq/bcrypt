@@ -2,6 +2,36 @@
 
 bcrypt password hashes for Blood. It reads and writes the same hashes as Go's `golang.org/x/crypto/bcrypt`, needs no capabilities and has no dependencies.
 
+## Install
+
+### Command line
+
+```bash
+blood pkg add github:benallfree/blood-bcrypt@v0.1.0 --name bcrypt
+```
+
+This adds the package to `package.blood` and records the exact commit in `package.lock`.
+
+### By hand
+
+Add this to `package.blood`:
+
+```blood
+deps: [
+    Dep {
+        name: "bcrypt"
+        source: .Git {
+            url: "https://github.com/benallfree/blood-bcrypt.git"
+            tag: "v0.1.0"
+        }
+    }
+]
+```
+
+Then run `blood pkg lock`.
+
+## Use
+
 ```blood
 let salt: Vec<u8> = /* 16 random bytes */
 let kept = bcrypt.hash("password", salt, 10)?
